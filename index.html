@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>TaskFlow API — Task Management Backend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eef1f5; --panel:#ffffff; --panel2:#f6f8fa; --ink:#0f1722; --muted:#5b6b7c;
+  --border:#d9e1ea; --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#e9e7fd;
+  --get:#2563eb; --post:#15803d; --put:#b45309; --patch:#7c3aed; --delete:#dc2626;
+  --high:#dc2626; --high-bg:#fdecec; --med:#b45309; --med-bg:#fdf3e3; --low:#2563eb; --low-bg:#e8effd;
+  --ok:#15803d; --ok-bg:#e6f4ea; --code-bg:#0d1420; --code-ink:#d7e3f4;
+  --shadow:0 1px 2px rgba(15,23,34,.06),0 8px 24px -16px rgba(15,23,34,.25);
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0a0f16; --panel:#111926; --panel2:#0d141f; --ink:#e6edf5; --muted:#93a5ba;
+    --border:#223146; --accent:#818cf8; --accent-ink:#0b0f1a; --accent-soft:#23264d;
+    --get:#60a5fa; --post:#4ade80; --put:#fbbf24; --patch:#c084fc; --delete:#f87171;
+    --high:#f87171; --high-bg:#3a1d22; --med:#fbbf24; --med-bg:#3a2f18; --low:#60a5fa; --low-bg:#1c2c4d;
+    --ok:#4ade80; --ok-bg:#173325; --code-bg:#070c14; --code-ink:#d7e3f4;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 28px -18px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:36px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px 56px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.topbar-in{max-width:1240px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.85rem}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:.72rem;letter-spacing:.02em}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:9px;min-height:36px;display:inline-flex;align-items:center}
+.nav a:hover{color:var(--ink);background:var(--panel)}
+.status-dot{display:inline-flex;align-items:center;gap:7px;font-family:"JetBrains Mono",monospace;font-size:.76rem;
+  color:var(--ok);background:var(--ok-bg);padding:6px 11px;border-radius:999px;font-weight:600}
+.status-dot i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ---------- intro ---------- */
+.intro{padding:30px 0 6px;display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.intro h1{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.025em;line-height:1.08}
+.intro h1 .mono{color:var(--accent);font-size:.92em}
+.intro p{margin:0;color:var(--muted);max-width:640px;line-height:1.55;font-size:1rem}
+.intro .base{font-family:"JetBrains Mono",monospace;font-size:.82rem;background:var(--code-bg);color:var(--code-ink);
+  padding:12px 16px;border-radius:12px;line-height:1.7;box-shadow:var(--shadow)}
+.intro .base b{color:#7ee2a8;font-weight:600}
+.intro .base span{color:#8fb3e8}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat .label{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.stat .value{font-size:2rem;font-weight:700;letter-spacing:-.03em;margin-top:2px;line-height:1.1}
+.stat .sub{font-size:.83rem;color:var(--muted);margin-top:2px}
+.stat.warn .value{color:var(--high)}
+.bar{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--border);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .5s ease}
+
+/* ---------- toolbar ---------- */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px}
+.toolbar .search{flex:1 1 220px;position:relative}
+.toolbar input[type=search],.toolbar select,.field input,.field select,.field textarea{
+  width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-height:40px}
+.toolbar select{width:auto;flex:0 1 auto}
+.toolbar input:focus,.toolbar select:focus,.field input:focus,.field select:focus,.field textarea:focus,
+.pg-path:focus,.pg-body:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.btn{border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:9px 16px;font-weight:600;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--delete);border-color:var(--delete);color:#fff}
+.btn.small{padding:6px 11px;font-size:.85rem;min-height:36px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:wait}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel2);padding:9px 16px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+
+/* ---------- board ---------- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.col{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;min-height:180px;transition:border-color .15s,background .15s}
+.col.dragover{border-color:var(--accent);background:var(--accent-soft)}
+.col-head{display:flex;align-items:center;gap:8px;padding:2px 4px 12px;font-weight:700}
+.col-head .dot{width:10px;height:10px;border-radius:50%}
+.col-head .count{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--muted);
+  background:var(--panel);border:1px solid var(--border);border-radius:99px;padding:2px 10px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;
+  box-shadow:var(--shadow);cursor:grab}
+.card:active{cursor:grabbing}
+.card.dragging{opacity:.45}
+.card.overdue{border-color:var(--high)}
+.card h3{margin:0 0 5px;font-size:.98rem;line-height:1.35}
+.card.done h3{text-decoration:line-through;color:var(--muted)}
+.card p{margin:0 0 10px;color:var(--muted);font-size:.87rem;line-height:1.45}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.badge{font-size:.72rem;font-weight:700;letter-spacing:.03em;padding:3px 9px;border-radius:99px;text-transform:uppercase}
+.badge.high{color:var(--high);background:var(--high-bg)}
+.badge.medium{color:var(--med);background:var(--med-bg)}
+.badge.low{color:var(--low);background:var(--low-bg)}
+.tag{font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--muted);background:var(--panel2);
+  border:1px solid var(--border);padding:3px 8px;border-radius:99px}
+.due{font-size:.8rem;font-weight:600;color:var(--muted)}
+.due.late{color:var(--high)}
+.due.today{color:var(--med)}
+.card-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:10px}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.7rem;font-weight:700;flex:none}
+.assignee{font-size:.83rem;color:var(--muted);font-weight:500;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{border:1px solid var(--border);background:var(--panel2);border-radius:8px;min-width:36px;min-height:36px;
+  display:inline-grid;place-items:center;font-size:.9rem;padding:0 8px;color:var(--muted)}
+.icon-btn:hover{color:var(--ink);border-color:var(--muted)}
+.icon-btn.complete[aria-pressed=true]{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:.9rem;border:1.5px dashed var(--border);border-radius:12px}
+
+/* ---------- list view ---------- */
+.list{margin-top:14px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.row.overdue{background:color-mix(in srgb,var(--high-bg) 45%,transparent)}
+.row .grow{flex:1 1 220px;min-width:0}
+.row h3{margin:0;font-size:.96rem}
+.row.done h3{text-decoration:line-through;color:var(--muted)}
+.row .sub{color:var(--muted);font-size:.83rem;margin-top:2px}
+.status-pill{font-size:.74rem;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.03em}
+.status-pill.todo{color:var(--low);background:var(--low-bg)}
+.status-pill.in_progress{color:var(--med);background:var(--med-bg)}
+.status-pill.done{color:var(--ok);background:var(--ok-bg)}
+
+/* ---------- sections ---------- */
+section{margin-top:44px;scroll-margin-top:84px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.sec-head h2{margin:0;font-size:1.45rem;letter-spacing:-.02em}
+.sec-head p{margin:0;color:var(--muted);flex:1 1 320px;line-height:1.5}
+
+/* ---------- playground ---------- */
+.pg{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.presets{padding:12px}
+.presets h3,.log h3{margin:2px 4px 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.preset{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid transparent;background:none;
+  border-radius:9px;padding:8px 9px;font-family:"JetBrains Mono",monospace;font-size:.8rem;min-height:38px}
+.preset:hover{background:var(--panel2)}
+.preset.active{background:var(--accent-soft);border-color:var(--border)}
+.method{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.7rem;letter-spacing:.04em;
+  padding:3px 7px;border-radius:6px;flex:none;min-width:52px;text-align:center}
+.method.GET{color:var(--get);background:var(--low-bg)}
+.method.POST{color:var(--post);background:var(--ok-bg)}
+.method.PUT{color:var(--put);background:var(--med-bg)}
+.method.PATCH{color:var(--patch);background:var(--accent-soft)}
+.method.DELETE{color:var(--delete);background:var(--high-bg)}
+.pg-main{padding:16px}
+.pg-req{display:flex;gap:9px;flex-wrap:wrap}
+.pg-req select{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;
+  font-family:"JetBrains Mono",monospace;font-weight:700;min-height:44px}
+.pg-path{flex:1 1 240px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 13px;
+  font-family:"JetBrains Mono",monospace;font-size:.92rem;min-height:44px}
+.pg-label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 7px;
+  display:flex;align-items:center;gap:10px}
+.pg-label .btn{margin-left:auto}
+.pg-body{width:100%;min-height:150px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--border);
+  border-radius:12px;padding:14px;font-family:"JetBrains Mono",monospace;font-size:.86rem;line-height:1.6;resize:vertical}
+.pg-body:disabled{opacity:.45}
+.resp-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-family:"JetBrains Mono",monospace;font-size:.78rem;font-weight:600;padding:5px 11px;border-radius:99px;
+  background:var(--panel2);border:1px solid var(--border);color:var(--muted)}
+.pill.s2{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.pill.s4{color:var(--med);background:var(--med-bg);border-color:transparent}
+.pill.s5{color:var(--high);background:var(--high-bg);border-color:transparent}
+pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:16px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;
+  font-family:"JetBrains Mono",monospace;font-size:.84rem;line-height:1.65;max-height:460px;overflow-y:auto}
+pre.code .k{color:#8fb3e8} pre.code .s{color:#a8d8a8} pre.code .n{color:#f0c674}
+pre.code .b{color:#e08fd8} pre.code .c{color:#7d8fa8;font-style:italic}
+
+/* ---------- log ---------- */
+.log{margin-top:14px;padding:14px 16px}
+.log-head{display:flex;align-items:center;gap:10px}
+.log-head h3{margin:0}
+.log-head .btn{margin-left:auto}
+.log-row{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--border);
+  font-family:"JetBrains Mono",monospace;font-size:.81rem;flex-wrap:wrap}
+.log-row:last-child{border-bottom:0}
+.log-row .path{flex:1 1 180px;word-break:break-all}
+.log-row .when{color:var(--muted);font-size:.76rem}
+.log-empty{color:var(--muted);padding:12px 2px;font-size:.9rem}
+
+/* ---------- docs ---------- */
+.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.doc{padding:18px}
+.doc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.doc-head code{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.95rem;word-break:break-all}
+.doc-head .btn{margin-left:auto}
+.doc p{color:var(--muted);line-height:1.55;margin:10px 0;font-size:.93rem}
+.doc h4{margin:14px 0 6px;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.doc ul{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;line-height:1.65}
+.doc ul code{font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:.83rem}
+.doc pre.code{max-height:240px;font-size:.78rem}
+.doc .copyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ---------- modal / toast ---------- */
+.overlay{position:fixed;inset:0;background:rgba(5,10,18,.55);display:none;place-items:center;z-index:60;padding:16px}
+.overlay.open{display:grid}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;
+  max-height:92vh;overflow-y:auto;padding:22px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 4px;font-size:1.25rem}
+.modal .hint{color:var(--muted);margin:0 0 16px;font-size:.9rem;line-height:1.5}
+.field{margin-bottom:13px}
+.field label{display:block;font-weight:600;font-size:.86rem;margin-bottom:6px}
+.field textarea{min-height:76px;resize:vertical}
+.field .err{color:var(--high);font-size:.83rem;margin-top:5px;display:none}
+.field.invalid input{border-color:var(--high)}
+.field.invalid .err{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;font-size:.92rem;
+  opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin-top:52px;border-top:1px solid var(--border);padding-top:22px;color:var(--muted);
+  display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:.92rem}
+footer a{color:var(--accent);font-weight:600;text-decoration:none;padding:8px 2px}
+footer a:hover{text-decoration:underline}
+footer .mono{margin-left:auto;font-size:.78rem}
+
+@media (min-width:961px){.icon-btn{min-width:32px;padding:0 5px}.card-foot{gap:4px}}
+@media (max-width:960px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  .pg{grid-template-columns:minmax(0,1fr)}
+  .docs{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .presets,.pg-main{min-width:0}
+  .preset{max-width:100%}
+  .presets-list{display:flex;flex-wrap:wrap;gap:6px}
+  .preset{width:auto;border:1px solid var(--border)}
+}
+@media (max-width:560px){
+  .grid2{grid-template-columns:1fr}
+  .toolbar select{flex:1 1 30%}
+  .intro .base{width:100%;overflow-x:auto;white-space:nowrap}
+  .log-row .when{display:none}
+  .nav a{padding:9px 8px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="mark">{ }</span><span>TaskFlow API<small>Task management backend · v1.0</small></span></div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#board-section">Board</a>
+      <a href="#playground">API Playground</a>
+      <a href="#docs">Docs</a>
+    </nav>
+    <span class="status-dot"><i></i>API operational</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Tasks, managed over <span class="mono">REST</span>.</h1>
+      <p>A working task-management backend demo: the board below is a client of the API, and the playground talks to the exact same data. Create a task in the UI, then <span class="mono">GET /tasks</span> to see it — or <span class="mono">POST</span> one from the playground and watch it land on the board.</p>
+    </div>
+    <div class="base" aria-label="API base URL">Base URL<br><b>https://api.taskflow.dev</b><span>/v1</span></div>
+  </div>
+
+  <div class="stats" id="stats" aria-live="polite"></div>
+
+  <section id="board-section" style="margin-top:8px">
+    <div class="panel toolbar" role="search">
+      <div class="search">
+        <input type="search" id="f-search" placeholder="Search tasks, tags, people…" aria-label="Search tasks">
+      </div>
+      <select id="f-status" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="todo">To Do</option>
+        <option value="in_progress">In Progress</option>
+        <option value="done">Done</option>
+      </select>
+      <select id="f-priority" aria-label="Filter by priority">
+        <option value="">All priorities</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <select id="f-tag" aria-label="Filter by tag"><option value="">All tags</option></select>
+      <div class="seg" role="group" aria-label="View">
+        <button id="view-board" aria-pressed="true">Board</button>
+        <button id="view-list" aria-pressed="false">List</button>
+      </div>
+      <button class="btn" id="reset-btn" title="Restore the sample tasks">Reset demo</button>
+      <button class="btn primary" id="new-btn">+ New task</button>
+    </div>
+    <div id="board-host"></div>
+  </section>
+
+  <section id="playground">
+    <div class="sec-head">
+      <h2>API Playground</h2>
+      <p>Send real requests against the simulated API. Responses, status codes and validation errors behave like the production service — and every write shows up on the board above.</p>
+    </div>
+    <div class="pg">
+      <div class="panel presets">
+        <h3>Endpoints</h3>
+        <div class="presets-list" id="presets"></div>
+      </div>
+      <div class="panel pg-main">
+        <div class="pg-req">
+          <select id="pg-method" aria-label="HTTP method">
+            <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+          </select>
+          <input class="pg-path" id="pg-path" value="/tasks" aria-label="Request path" spellcheck="false">
+          <button class="btn primary" id="pg-send" style="min-height:44px;padding:10px 26px">Send →</button>
+        </div>
+        <div class="pg-label"><span>Request body · JSON</span>
+          <button class="btn small" id="pg-format" type="button">Format JSON</button>
+        </div>
+        <textarea class="pg-body" id="pg-body" spellcheck="false" aria-label="Request body JSON"></textarea>
+        <div class="pg-label"><span>Response</span>
+          <span class="resp-meta" id="resp-meta"></span>
+          <button class="btn small" id="resp-copy" type="button">Copy JSON</button>
+        </div>
+        <pre class="code" id="resp-body"><span class="c">// Pick an endpoint on the left, then hit Send.
+// Try breaking the JSON above — the API answers with a proper 400.</span></pre>
+      </div>
+    </div>
+
+    <div class="panel log">
+      <div class="log-head">
+        <h3>Request log</h3>
+        <span class="pill" id="log-count">0 calls</span>
+        <button class="btn small" id="log-clear" type="button">Clear log</button>
+      </div>
+      <div id="log-rows"><div class="log-empty">No requests yet — the board's first <span class="mono">GET /tasks</span> will appear here.</div></div>
+    </div>
+  </section>
+
+  <section id="docs">
+    <div class="sec-head">
+      <h2>API documentation</h2>
+      <p>Every endpoint the demo implements. “Try it” loads the request into the playground; cURL examples are ready to copy for the real FastAPI service.</p>
+    </div>
+    <div class="docs" id="docs-host"></div>
+  </section>
+
+  <footer>
+    <span>TaskFlow API — a portfolio project by <a href="https://muse.ai/s/sachin-sharma-portfolio-xkt6txzxcxgrxkxkxm/J7giHB-o4d7OAMGW0TwOIF90z3LX19EKsQuQ8opmVes" target="_blank" rel="noopener">Sachin Sharma</a></span>
+    <span class="mono">FastAPI · MySQL · REST — simulated in your browser, data saved on this device</span>
+  </footer>
+</div>
+
+<!-- Task modal -->
+<div class="overlay" id="task-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <form class="modal" id="task-form" novalidate>
+    <h2 id="modal-title">New task</h2>
+    <p class="hint" id="modal-hint">This sends a <span class="mono">POST /tasks</span> request — watch it appear in the request log.</p>
+    <div class="field" id="field-title">
+      <label for="t-title">Title *</label>
+      <input id="t-title" maxlength="120" placeholder="e.g. Ship the onboarding flow">
+      <div class="err">Title is required — the API would return 400 without it.</div>
+    </div>
+    <div class="field">
+      <label for="t-desc">Description</label>
+      <textarea id="t-desc" placeholder="What needs to happen, and what does done look like?"></textarea>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="t-status">Status</label>
+        <select id="t-status"><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="done">Done</option></select>
+      </div>
+      <div class="field">
+        <label for="t-priority">Priority</label>
+        <select id="t-priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+      </div>
+      <div class="field">
+        <label for="t-due">Due date</label>
+        <input type="date" id="t-due">
+      </div>
+      <div class="field">
+        <label for="t-assignee">Assignee</label>
+        <input id="t-assignee" placeholder="e.g. Sachin Sharma" list="people">
+        <datalist id="people"></datalist>
+      </div>
+    </div>
+    <div class="field">
+      <label for="t-tags">Tags <span style="color:var(--muted);font-weight:500">(comma separated)</span></label>
+      <input id="t-tags" placeholder="backend, api, urgent">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="modal-cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="modal-save">Create task</button>
+    </div>
+  </form>
+</div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal" style="max-width:420px">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p class="hint" id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn" id="confirm-cancel">Cancel</button>
+      <button class="btn danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   TaskFlow API — simulated REST backend.
+   The UI below is just a client: every read/write goes through
+   apiRequest(), which routes, validates, persists to localStorage
+   and answers with realistic status codes + latency.
+   ================================================================ */
+var LS_KEY = "taskflow_api_v1";
+var STATUSES = ["todo","in_progress","done"];
+var STATUS_LABEL = {todo:"To Do", in_progress:"In Progress", done:"Done"};
+var PRIORITIES = ["low","medium","high"];
+
+function pad(n){ return (n<10?"0":"")+n; }
+function isoDay(offset){
+  var d = new Date(); d.setDate(d.getDate()+offset);
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function nowISO(){ return new Date().toISOString(); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function seedStore(){
+  var rows = [
+    ["Design the tasks table schema","Normalise tasks, tags and assignees in MySQL; add indexes on status and due_date for the board queries.","done","high",-6,["backend","database"],"Sachin Sharma"],
+    ["Implement JWT auth middleware","Protect every /tasks route; reject expired tokens with 401 and a clear error body.","in_progress","high",1,["backend","security"],"Sachin Sharma"],
+    ["Write API tests for task CRUD","Cover create, update, delete and the 400 validation paths with pytest + httpx.","todo","medium",4,["testing","api"],"Priya Verma"],
+    ["Fix overdue badge on the board","Tasks due yesterday still show as 'due today' in IST — check the timezone conversion.","todo","high",-2,["frontend","bug"],"Arjun Mehta"],
+    ["Add pagination to GET /tasks","Support ?limit and ?offset, return total count in the response envelope.","in_progress","medium",3,["api","backend"],"Sachin Sharma"],
+    ["Draft the OpenAPI documentation","Generate docs from FastAPI schemas and publish examples for every endpoint.","done","low",-4,["docs"],"Meera Nair"],
+    ["Set up CI pipeline on GitHub Actions","Run tests and linting on every push; block merges on a red build.","todo","medium",7,["devops"],"Arjun Mehta"],
+    ["Review pull request #42 — tag filtering","Check the query builder handles multiple tags and empty results correctly.","todo","medium",0,["review","api"],"Priya Verma"],
+    ["Prepare demo data for the portfolio","Seed realistic tasks so recruiters see a living board, not an empty state.","done","medium",-1,["portfolio"],"Sachin Sharma"],
+    ["Rate-limit the public endpoints","Add per-IP throttling with 429 responses before the API goes public.","todo","low",10,["security","backend"],"Meera Nair"],
+    ["Migrate due dates to UTC storage","Store timestamps in UTC, render in the viewer's timezone on the client.","in_progress","low",-3,["database","bug"],"Sachin Sharma"]
+  ];
+  var tasks = rows.map(function(r,i){
+    return {
+      id:"tsk_"+(101+i), title:r[0], description:r[1], status:r[2], priority:r[3],
+      dueDate:isoDay(r[4]), tags:r[5], assignee:r[6],
+      createdAt:new Date(Date.now()-(12-i)*864e5).toISOString(),
+      updatedAt:new Date(Date.now()-(i%5)*864e5).toISOString(),
+      completedAt: r[2]==="done" ? new Date(Date.now()-864e5).toISOString() : null
+    };
+  });
+  return { nextId:101+tasks.length, tasks:tasks };
+}
+var store;
+try{
+  var raw = localStorage.getItem(LS_KEY);
+  store = raw ? JSON.parse(raw) : seedStore();
+  if(!store || !Array.isArray(store.tasks)) store = seedStore();
+}catch(e){ store = seedStore(); }
+function saveStore(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
+saveStore();
+
+/* ---------------- simulated API ---------------- */
+var requestLog = [];
+var logListeners = [];
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function isOverdue(t){ return t.status!=="done" && t.dueDate && t.dueDate < isoDay(0); }
+
+function validateTask(body, partial){
+  var errors = [];
+  if(!partial || body.title!==undefined){
+    if(typeof body.title!=="string" || !body.title.trim())
+      errors.push({field:"title", message:"title is required and must be a non-empty string"});
+    else if(body.title.length>120)
+      errors.push({field:"title", message:"title must be at most 120 characters"});
+  }
+  if(body.status!==undefined && STATUSES.indexOf(body.status)===-1)
+    errors.push({field:"status", message:"status must be one of: "+STATUSES.join(", ")});
+  if(body.priority!==undefined && PRIORITIES.indexOf(body.priority)===-1)
+    errors.push({field:"priority", message:"priority must be one of: "+PRIORITIES.join(", ")});
+  if(body.dueDate!==undefined && body.dueDate!==null && body.dueDate!==""){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(body.dueDate) || isNaN(Date.parse(body.dueDate)))
+      errors.push({field:"dueDate", message:"dueDate must be a valid date in YYYY-MM-DD format"});
+  }
+  if(body.tags!==undefined && (!Array.isArray(body.tags) || body.tags.some(function(x){return typeof x!=="string";})))
+    errors.push({field:"tags", message:"tags must be an array of strings"});
+  ["description","assignee"].forEach(function(f){
+    if(body[f]!==undefined && typeof body[f]!=="string")
+      errors.push({field:f, message:f+" must be a string"});
+  });
+  return errors;
+}
+function cleanTags(tags){
+  var seen={}, out=[];
+  (tags||[]).forEach(function(t){ t=t.trim().toLowerCase(); if(t && !seen[t]){seen[t]=1;out.push(t);} });
+  return out;
+}
+function computeStats(){
+  var total=store.tasks.length;
+  var done=store.tasks.filter(function(t){return t.status==="done";}).length;
+  var overdue=store.tasks.filter(isOverdue).length;
+  var tags={};
+  store.tasks.forEach(function(t){ t.tags.forEach(function(tag){ tags[tag]=(tags[tag]||0)+1; }); });
+  return {
+    total:total, completed:done, overdue:overdue,
+    completionRate: total? Math.round(done/total*100):0,
+    byStatus:{ todo:store.tasks.filter(function(t){return t.status==="todo";}).length,
+               in_progress:store.tasks.filter(function(t){return t.status==="in_progress";}).length, done:done },
+    byPriority:{ high:store.tasks.filter(function(t){return t.priority==="high";}).length,
+                 medium:store.tasks.filter(function(t){return t.priority==="medium";}).length,
+                 low:store.tasks.filter(function(t){return t.priority==="low";}).length },
+    tags:Object.keys(tags).sort()
+  };
+}
+
+function route(method, path, query, body){
+  var seg = path.split("/").filter(Boolean);
+  function err(status, code, message, extra){
+    var data={error:code, message:message}; if(extra) for(var k in extra) data[k]=extra[k];
+    return {status:status, data:data};
+  }
+  if(seg.length===1 && seg[0]==="health"){
+    if(method!=="GET") return err(405,"method_not_allowed",method+" is not allowed on /health");
+    return {status:200, data:{status:"ok", service:"taskflow-api", version:"1.0.0",
+      tasks:store.tasks.length, timestamp:nowISO()}};
+  }
+  if(seg.length===1 && seg[0]==="stats"){
+    if(method!=="GET") return err(405,"method_not_allowed",method+" is not allowed on /stats");
+    return {status:200, data:computeStats()};
+  }
+  if(seg.length===2 && seg[0]==="demo" && seg[1]==="reset"){
+    if(method!=="POST") return err(405,"method_not_allowed","Use POST /demo/reset");
+    store = seedStore(); saveStore();
+    return {status:200, data:{reset:true, tasks:store.tasks.length, message:"Demo data restored to the original sample tasks."}};
+  }
+  if(seg[0]!=="tasks" || seg.length>3)
+    return err(404,"not_found","Route "+method+" "+path+" does not exist. See the API documentation below.");
+
+  /* /tasks */
+  if(seg.length===1){
+    if(method==="GET"){
+      var list = store.tasks.slice();
+      var status=query.get("status"), priority=query.get("priority"),
+          tag=query.get("tag"), search=query.get("search"), assignee=query.get("assignee");
+      if(status){ if(STATUSES.indexOf(status)===-1) return err(400,"validation_failed","Invalid status filter",{details:[{field:"status",message:"status must be one of: "+STATUSES.join(", ")}]});
+        list=list.filter(function(t){return t.status===status;}); }
+      if(priority){ if(PRIORITIES.indexOf(priority)===-1) return err(400,"validation_failed","Invalid priority filter",{details:[{field:"priority",message:"priority must be one of: "+PRIORITIES.join(", ")}]});
+        list=list.filter(function(t){return t.priority===priority;}); }
+      if(tag) list=list.filter(function(t){return t.tags.indexOf(tag.toLowerCase())!==-1;});
+      if(assignee) list=list.filter(function(t){return t.assignee.toLowerCase().indexOf(assignee.toLowerCase())!==-1;});
+      if(search){ var q=search.toLowerCase();
+        list=list.filter(function(t){ return (t.title+" "+t.description+" "+t.assignee+" "+t.tags.join(" ")).toLowerCase().indexOf(q)!==-1; }); }
+      var order={high:0,medium:1,low:2};
+      list.sort(function(a,b){ return (a.dueDate||"9999").localeCompare(b.dueDate||"9999") || order[a.priority]-order[b.priority]; });
+      return {status:200, data:{count:list.length, tasks:clone(list)}};
+    }
+    if(method==="POST"){
+      var errors=validateTask(body||{}, false);
+      if(errors.length) return err(400,"validation_failed","Request body failed validation",{details:errors});
+      var t={ id:"tsk_"+(store.nextId++), title:body.title.trim(), description:body.description||"",
+        status:body.status||"todo", priority:body.priority||"medium",
+        dueDate:body.dueDate||null, tags:cleanTags(body.tags), assignee:body.assignee||"Unassigned",
+        createdAt:nowISO(), updatedAt:nowISO(), completedAt:body.status==="done"?nowISO():null };
+      store.tasks.push(t); saveStore();
+      return {status:201, data:clone(t)};
+    }
+    return err(405,"method_not_allowed",method+" is not allowed on /tasks. Use GET or POST.");
+  }
+
+  /* /tasks/:id[/complete] */
+  var id=seg[1];
+  var task=null;
+  store.tasks.forEach(function(t){ if(t.id===id) task=t; });
+  if(seg.length===3){
+    if(seg[2]!=="complete") return err(404,"not_found","Route "+method+" "+path+" does not exist.");
+    if(method!=="POST") return err(405,"method_not_allowed","Use POST /tasks/:id/complete");
+    if(!task) return err(404,"not_found","Task "+id+" was not found");
+    task.status="done"; task.completedAt=nowISO(); task.updatedAt=nowISO(); saveStore();
+    return {status:200, data:clone(task)};
+  }
+  if(method==="GET"){
+    if(!task) return err(404,"not_found","Task "+id+" was not found");
+    return {status:200, data:clone(task)};
+  }
+  if(method==="PUT" || method==="PATCH"){
+    if(!task) return err(404,"not_found","Task "+id+" was not found");
+    var errs=validateTask(body||{}, method==="PATCH");
+    if(errs.length) return err(400,"validation_failed","Request body failed validation",{details:errs});
+    if(method==="PUT"){
+      task.title=body.title.trim(); task.description=body.description||"";
+      task.status=body.status||"todo"; task.priority=body.priority||"medium";
+      task.dueDate=body.dueDate||null; task.tags=cleanTags(body.tags);
+      task.assignee=body.assignee||"Unassigned";
+    }else{
+      ["title","description","status","priority","dueDate","assignee"].forEach(function(f){
+        if(body[f]!==undefined) task[f]= f==="title"? body[f].trim() : body[f];
+      });
+      if(body.tags!==undefined) task.tags=cleanTags(body.tags);
+    }
+    task.completedAt = task.status==="done" ? (task.completedAt||nowISO()) : null;
+    task.updatedAt=nowISO(); saveStore();
+    return {status:200, data:clone(task)};
+  }
+  if(method==="DELETE"){
+    if(!task) return err(404,"not_found","Task "+id+" was not found");
+    store.tasks=store.tasks.filter(function(t){return t.id!==id;}); saveStore();
+    return {status:200, data:{deleted:true, id:id}};
+  }
+  return err(405,"method_not_allowed",method+" is not allowed on /tasks/:id");
+}
+
+var STATUS_TEXT={200:"OK",201:"Created",400:"Bad Request",404:"Not Found",405:"Method Not Allowed"};
+async function apiRequest(method, rawPath, rawBody, opts){
+  opts=opts||{};
+  var started=performance.now();
+  await sleep(opts.silent?15:90+Math.random()*240);
+  var pathPart=rawPath, query=new URLSearchParams();
+  var qi=rawPath.indexOf("?");
+  if(qi!==-1){ pathPart=rawPath.slice(0,qi); query=new URLSearchParams(rawPath.slice(qi+1)); }
+  if(pathPart.length>1 && pathPart.endsWith("/")) pathPart=pathPart.slice(0,-1);
+  if(pathPart.charAt(0)!=="/") pathPart="/"+pathPart;
+  var body=null, result;
+  if(rawBody!==undefined && rawBody!==null && rawBody!==""){
+    if(typeof rawBody==="string"){
+      try{ body=JSON.parse(rawBody); }
+      catch(e){ result={status:400,data:{error:"invalid_json",message:"Request body is not valid JSON: "+e.message}}; }
+    }else body=rawBody;
+    if(!result && (typeof body!=="object" || Array.isArray(body)))
+      result={status:400,data:{error:"invalid_json",message:"Request body must be a JSON object"}};
+  }
+  if(!result) result=route(method, pathPart, query, body);
+  var ms=Math.max(1,Math.round(performance.now()-started));
+  var res={status:result.status, statusText:STATUS_TEXT[result.status]||"", data:result.data,
+           ms:ms, requestId:"req_"+Math.random().toString(36).slice(2,10)};
+  if(!opts.silent){
+    requestLog.unshift({method:method, path:rawPath, status:res.status, ms:ms, at:new Date()});
+    if(requestLog.length>30) requestLog.length=30;
+    logListeners.forEach(function(fn){ fn(); });
+  }
+  return res;
+}
+</script>
+<script>
+"use strict";
+/* ---------------- UI (a client of the API above) ---------------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var state={ view:"board", tasks:[], stats:null, editingId:null, lastResponse:null };
+var AVATAR_COLORS=["#4f46e5","#0f766e","#b45309","#be185d","#2563eb","#7c3aed","#15803d"];
+function avatarColor(name){ var h=0; for(var i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0;
+  return AVATAR_COLORS[h%AVATAR_COLORS.length]; }
+function initials(name){ return name.split(/\s+/).map(function(w){return w[0];}).slice(0,2).join("").toUpperCase()||"?"; }
+
+var toastTimer;
+function toast(msg){ var el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove("show"); },2800); }
+
+function dueInfo(t){
+  if(!t.dueDate) return {text:"No due date", cls:""};
+  var today=isoDay(0);
+  var diff=Math.round((Date.parse(t.dueDate)-Date.parse(today))/864e5);
+  var pretty=new Date(t.dueDate+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"});
+  if(t.status==="done") return {text:"Due "+pretty, cls:""};
+  if(diff<0) return {text:"⚠ Overdue by "+(-diff)+(diff===-1?" day":" days")+" · "+pretty, cls:"late"};
+  if(diff===0) return {text:"Due today · "+pretty, cls:"today"};
+  if(diff===1) return {text:"Due tomorrow · "+pretty, cls:"today"};
+  return {text:"Due "+pretty, cls:""};
+}
+function filtersQuery(){
+  var p=new URLSearchParams();
+  var s=$("f-search").value.trim(); if(s) p.set("search",s);
+  if($("f-status").value) p.set("status",$("f-status").value);
+  if($("f-priority").value) p.set("priority",$("f-priority").value);
+  if($("f-tag").value) p.set("tag",$("f-tag").value);
+  var q=p.toString(); return "/tasks"+(q?"?"+q:"");
+}
+async function refresh(opts){
+  opts=opts||{};
+  var res=await apiRequest("GET", filtersQuery(), null, {silent:!!opts.silent});
+  if(res.status===200) state.tasks=res.data.tasks;
+  var st=await apiRequest("GET","/stats",null,{silent:true});
+  if(st.status===200) state.stats=st.data;
+  renderStats(); renderTagOptions(); renderTasks();
+}
+function renderStats(){
+  var s=state.stats; if(!s) return;
+  $("stats").innerHTML=
+    '<div class="stat"><div class="label">Total tasks</div><div class="value">'+s.total+'</div>'+
+      '<div class="sub">'+s.byStatus.todo+' to do · '+s.byStatus.in_progress+' in progress</div></div>'+
+    '<div class="stat"><div class="label">Completed</div><div class="value">'+s.completed+'</div>'+
+      '<div class="sub">of '+s.total+' tasks done</div></div>'+
+    '<div class="stat'+(s.overdue?" warn":"")+'"><div class="label">Overdue</div><div class="value">'+s.overdue+'</div>'+
+      '<div class="sub">'+(s.overdue?"Needs attention today":"Nothing past due 🎉")+'</div></div>'+
+    '<div class="stat"><div class="label">Completion</div><div class="value">'+s.completionRate+'%</div>'+
+      '<div class="bar" role="progressbar" aria-valuenow="'+s.completionRate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s.completionRate+'%"></i></div></div>';
+}
+function renderTagOptions(){
+  if(!state.stats) return;
+  var sel=$("f-tag"), current=sel.value;
+  sel.innerHTML='<option value="">All tags</option>'+state.stats.tags.map(function(t){
+    return '<option value="'+esc(t)+'">#'+esc(t)+'</option>'; }).join("");
+  sel.value = state.stats.tags.indexOf(current)!==-1 ? current : "";
+  var people={}; state.tasks.forEach(function(t){ people[t.assignee]=1; });
+  $("people").innerHTML=Object.keys(people).map(function(p){return '<option value="'+esc(p)+'">';}).join("");
+}
+function cardHTML(t){
+  var due=dueInfo(t), idx=STATUSES.indexOf(t.status);
+  return '<article class="card'+(t.status==="done"?" done":"")+(isOverdue(t)?" overdue":"")+'" draggable="true" data-id="'+t.id+'">'+
+    '<h3>'+esc(t.title)+'</h3>'+
+    (t.description?'<p>'+esc(t.description)+'</p>':"")+
+    '<div class="meta"><span class="badge '+t.priority+'">'+t.priority+'</span>'+
+      t.tags.map(function(tag){return '<span class="tag">#'+esc(tag)+'</span>';}).join("")+
+      '<span class="due '+due.cls+'">'+esc(due.text)+'</span></div>'+
+    '<div class="card-foot">'+
+      '<span class="avatar" style="background:'+avatarColor(t.assignee)+'" aria-hidden="true">'+esc(initials(t.assignee))+'</span>'+
+      '<span class="assignee">'+esc(t.assignee)+'</span>'+
+      (idx>0?'<button class="icon-btn" data-act="prev" data-id="'+t.id+'" title="Move to '+STATUS_LABEL[STATUSES[idx-1]]+'" aria-label="Move '+esc(t.title)+' to '+STATUS_LABEL[STATUSES[idx-1]]+'">←</button>':"")+
+      (idx<2?'<button class="icon-btn" data-act="next" data-id="'+t.id+'" title="Move to '+STATUS_LABEL[STATUSES[idx+1]]+'" aria-label="Move '+esc(t.title)+' to '+STATUS_LABEL[STATUSES[idx+1]]+'">→</button>':"")+
+      '<button class="icon-btn complete" data-act="toggle" data-id="'+t.id+'" aria-pressed="'+(t.status==="done")+'" title="'+(t.status==="done"?"Reopen":"Mark complete")+'" aria-label="'+(t.status==="done"?"Reopen ":"Mark complete ")+esc(t.title)+'">✓</button>'+
+      '<button class="icon-btn" data-act="edit" data-id="'+t.id+'" title="Edit" aria-label="Edit '+esc(t.title)+'">✎</button>'+
+      '<button class="icon-btn" data-act="delete" data-id="'+t.id+'" title="Delete" aria-label="Delete '+esc(t.title)+'">🗑</button>'+
+    '</div></article>';
+}
+function renderTasks(){
+  var host=$("board-host");
+  if(state.view==="list"){
+    if(!state.tasks.length){ host.innerHTML='<div class="panel list"><div class="empty" style="border:0">No tasks match these filters. Try clearing the search, or create a new task.</div></div>'; return; }
+    host.innerHTML='<div class="panel list">'+state.tasks.map(function(t){
+      var due=dueInfo(t);
+      return '<div class="row'+(t.status==="done"?" done":"")+(isOverdue(t)?" overdue":"")+'">'+
+        '<span class="avatar" style="background:'+avatarColor(t.assignee)+'">'+esc(initials(t.assignee))+'</span>'+
+        '<div class="grow"><h3>'+esc(t.title)+'</h3><div class="sub mono">'+t.id+' · '+esc(t.assignee)+
+          (t.tags.length?' · '+t.tags.map(function(x){return "#"+esc(x);}).join(" "):"")+'</div></div>'+
+        '<span class="badge '+t.priority+'">'+t.priority+'</span>'+
+        '<span class="status-pill '+t.status+'">'+STATUS_LABEL[t.status]+'</span>'+
+        '<span class="due '+due.cls+'">'+esc(due.text)+'</span>'+
+        '<button class="icon-btn complete" data-act="toggle" data-id="'+t.id+'" aria-pressed="'+(t.status==="done")+'" aria-label="Toggle complete '+esc(t.title)+'">✓</button>'+
+        '<button class="icon-btn" data-act="edit" data-id="'+t.id+'" aria-label="Edit '+esc(t.title)+'">✎</button>'+
+        '<button class="icon-btn" data-act="delete" data-id="'+t.id+'" aria-label="Delete '+esc(t.title)+'">🗑</button>'+
+      '</div>';
+    }).join("")+'</div>';
+    return;
+  }
+  host.innerHTML='<div class="board">'+STATUSES.map(function(status){
+    var col=state.tasks.filter(function(t){return t.status===status;});
+    var dot=status==="todo"?"var(--get)":status==="in_progress"?"var(--put)":"var(--ok)";
+    return '<div class="col" data-status="'+status+'"><div class="col-head"><span class="dot" style="background:'+dot+'"></span>'+
+      STATUS_LABEL[status]+'<span class="count">'+col.length+'</span></div>'+
+      (col.length? col.map(cardHTML).join("")
+        : '<div class="empty">Nothing here.<br>Drag a card in, or use its ← → buttons.</div>')+
+      '</div>';
+  }).join("")+'</div>';
+  wireDrag();
+}
+function wireDrag(){
+  var dragId=null;
+  document.querySelectorAll(".card").forEach(function(card){
+    card.addEventListener("dragstart",function(e){ dragId=card.dataset.id;
+      card.classList.add("dragging"); e.dataTransfer.effectAllowed="move";
+      try{ e.dataTransfer.setData("text/plain",dragId); }catch(err){} });
+    card.addEventListener("dragend",function(){ card.classList.remove("dragging");
+      document.querySelectorAll(".col").forEach(function(c){c.classList.remove("dragover");}); });
+  });
+  document.querySelectorAll(".col").forEach(function(col){
+    col.addEventListener("dragover",function(e){ e.preventDefault(); col.classList.add("dragover"); });
+    col.addEventListener("dragleave",function(){ col.classList.remove("dragover"); });
+    col.addEventListener("drop",async function(e){
+      e.preventDefault(); col.classList.remove("dragover");
+      var id=dragId; try{ id=e.dataTransfer.getData("text/plain")||id; }catch(err){}
+      if(!id) return;
+      var task=state.tasks.filter(function(t){return t.id===id;})[0];
+      if(task && task.status!==col.dataset.status){
+        await apiRequest("PATCH","/tasks/"+id,{status:col.dataset.status});
+        toast("Moved to "+STATUS_LABEL[col.dataset.status]+" · PATCH /tasks/"+id);
+        refresh({silent:true});
+      }
+    });
+  });
+}
+
+/* task actions (delegated) */
+$("board-host").addEventListener("click",async function(e){
+  var btn=e.target.closest("[data-act]"); if(!btn) return;
+  var id=btn.dataset.id, act=btn.dataset.act;
+  var task=state.tasks.filter(function(t){return t.id===id;})[0];
+  if(act==="edit" && task) openModal(task);
+  else if(act==="delete" && task){
+    confirmAction("Delete this task?","“"+task.title+"” will be removed via DELETE /tasks/"+id+". This cannot be undone.","Delete",async function(){
+      var res=await apiRequest("DELETE","/tasks/"+id);
+      toast(res.status===200?"Task deleted · DELETE /tasks/"+id:"Delete failed ("+res.status+")");
+      refresh({silent:true});
+    });
+  }
+  else if(act==="toggle" && task){
+    if(task.status==="done"){
+      await apiRequest("PATCH","/tasks/"+id,{status:"todo"});
+      toast("Reopened · PATCH /tasks/"+id);
+    }else{
+      await apiRequest("POST","/tasks/"+id+"/complete");
+      toast("Completed 🎉 · POST /tasks/"+id+"/complete");
+    }
+    refresh({silent:true});
+  }
+  else if((act==="prev"||act==="next") && task){
+    var idx=STATUSES.indexOf(task.status)+(act==="next"?1:-1);
+    await apiRequest("PATCH","/tasks/"+id,{status:STATUSES[idx]});
+    toast("Moved to "+STATUS_LABEL[STATUSES[idx]]);
+    refresh({silent:true});
+  }
+});
+
+/* filters + view */
+var searchTimer;
+$("f-search").addEventListener("input",function(){
+  clearTimeout(searchTimer); searchTimer=setTimeout(function(){ refresh(); },350);
+});
+["f-status","f-priority","f-tag"].forEach(function(id){
+  $(id).addEventListener("change",function(){ refresh(); });
+});
+function setView(v){ state.view=v;
+  $("view-board").setAttribute("aria-pressed", v==="board");
+  $("view-list").setAttribute("aria-pressed", v==="list");
+  renderTasks();
+}
+$("view-board").addEventListener("click",function(){ setView("board"); });
+$("view-list").addEventListener("click",function(){ setView("list"); });
+
+/* modal */
+function openModal(task){
+  state.editingId=task?task.id:null;
+  $("modal-title").textContent=task?"Edit task":"New task";
+  $("modal-hint").innerHTML=task
+    ? 'Saving sends <span class="mono">PUT /tasks/'+task.id+'</span> — watch the request log.'
+    : 'This sends a <span class="mono">POST /tasks</span> request — watch it appear in the request log.';
+  $("modal-save").textContent=task?"Save changes":"Create task";
+  $("t-title").value=task?task.title:"";
+  $("t-desc").value=task?task.description:"";
+  $("t-status").value=task?task.status:"todo";
+  $("t-priority").value=task?task.priority:"medium";
+  $("t-due").value=task?(task.dueDate||""):isoDay(3);
+  $("t-assignee").value=task?task.assignee:"Sachin Sharma";
+  $("t-tags").value=task?task.tags.join(", "):"";
+  $("field-title").classList.remove("invalid");
+  $("task-overlay").classList.add("open");
+  setTimeout(function(){ $("t-title").focus(); },50);
+}
+function closeModal(){ $("task-overlay").classList.remove("open"); }
+$("new-btn").addEventListener("click",function(){ openModal(null); });
+$("modal-cancel").addEventListener("click",closeModal);
+$("task-overlay").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ closeModal(); $("confirm-overlay").classList.remove("open"); }
+});
+$("task-form").addEventListener("submit",async function(e){
+  e.preventDefault();
+  var title=$("t-title").value.trim();
+  if(!title){ $("field-title").classList.add("invalid"); $("t-title").focus(); return; }
+  var body={ title:title, description:$("t-desc").value.trim(), status:$("t-status").value,
+    priority:$("t-priority").value, dueDate:$("t-due").value||null,
+    assignee:$("t-assignee").value.trim()||"Unassigned",
+    tags:$("t-tags").value.split(",").map(function(s){return s.trim();}).filter(Boolean) };
+  var btn=$("modal-save"); btn.disabled=true; btn.textContent="Sending…";
+  var res=state.editingId
+    ? await apiRequest("PUT","/tasks/"+state.editingId,body)
+    : await apiRequest("POST","/tasks",body);
+  btn.disabled=false;
+  if(res.status===200||res.status===201){
+    closeModal();
+    toast((state.editingId?"Task updated":"Task created")+" · "+res.status+" "+res.statusText);
+    refresh({silent:true});
+  }else{
+    btn.textContent=state.editingId?"Save changes":"Create task";
+    toast("API returned "+res.status+": "+(res.data.message||"error"));
+  }
+});
+
+/* confirm */
+var confirmCb=null;
+function confirmAction(title,text,okLabel,cb){
+  $("confirm-title").textContent=title; $("confirm-text").textContent=text;
+  $("confirm-ok").textContent=okLabel; confirmCb=cb;
+  $("confirm-overlay").classList.add("open");
+}
+$("confirm-cancel").addEventListener("click",function(){ $("confirm-overlay").classList.remove("open"); });
+$("confirm-ok").addEventListener("click",function(){
+  $("confirm-overlay").classList.remove("open");
+  if(confirmCb) confirmCb();
+});
+$("reset-btn").addEventListener("click",function(){
+  confirmAction("Reset demo data?","All current tasks will be replaced with the original sample set via POST /demo/reset.","Reset demo",async function(){
+    await apiRequest("POST","/demo/reset");
+    $("f-search").value=""; $("f-status").value=""; $("f-priority").value=""; $("f-tag").value="";
+    toast("Demo data restored");
+    refresh({silent:true});
+  });
+});
+
+/* ---------------- request log ---------------- */
+function renderLog(){
+  $("log-count").textContent=requestLog.length+(requestLog.length===1?" call":" calls");
+  if(!requestLog.length){
+    $("log-rows").innerHTML='<div class="log-empty">Log cleared. The next request you make will land here.</div>';
+    return;
+  }
+  $("log-rows").innerHTML=requestLog.map(function(r){
+    var cls=r.status<300?"s2":r.status<500?"s4":"s5";
+    return '<div class="log-row"><span class="method '+r.method+'">'+r.method+'</span>'+
+      '<span class="path">'+esc(r.path)+'</span>'+
+      '<span class="pill '+cls+'">'+r.status+'</span>'+
+      '<span class="pill">'+r.ms+' ms</span>'+
+      '<span class="when">'+r.at.toLocaleTimeString()+'</span></div>';
+  }).join("");
+}
+logListeners.push(renderLog);
+$("log-clear").addEventListener("click",function(){ requestLog.length=0; renderLog(); });
+
+/* ---------------- playground ---------------- */
+function firstTaskId(){ return state.tasks.length?state.tasks[0].id:"tsk_101"; }
+function lastTaskId(){ return state.tasks.length?state.tasks[state.tasks.length-1].id:"tsk_111"; }
+var PRESETS=[
+  {label:"List tasks", method:"GET", path:function(){return "/tasks";}},
+  {label:"Done tasks", method:"GET", path:function(){return "/tasks?status=done";}},
+  {label:"High priority", method:"GET", path:function(){return "/tasks?priority=high";}},
+  {label:"Search", method:"GET", path:function(){return "/tasks?search=api";}},
+  {label:"Get one task", method:"GET", path:function(){return "/tasks/"+firstTaskId();}},
+  {label:"Create task", method:"POST", path:function(){return "/tasks";},
+   body:function(){return {title:"Ship the TaskFlow v1.1 release",description:"Tag the release, update the changelog and announce it on the portfolio.",status:"todo",priority:"high",dueDate:isoDay(5),tags:["release","api"],assignee:"Sachin Sharma"};}},
+  {label:"Replace task", method:"PUT", path:function(){return "/tasks/"+firstTaskId();},
+   body:function(){return {title:"Design the tasks table schema (v2)",description:"Add a composite index on (status, due_date) after profiling the board query.",status:"in_progress",priority:"high",dueDate:isoDay(2),tags:["backend","database"],assignee:"Sachin Sharma"};}},
+  {label:"Mark done", method:"PATCH", path:function(){return "/tasks/"+firstTaskId();},
+   body:function(){return {status:"done"};}},
+  {label:"Complete task", method:"POST", path:function(){return "/tasks/"+firstTaskId()+"/complete";}},
+  {label:"Delete task", method:"DELETE", path:function(){return "/tasks/"+lastTaskId();}},
+  {label:"Statistics", method:"GET", path:function(){return "/stats";}},
+  {label:"Health check", method:"GET", path:function(){return "/health";}}
+];
+function renderPresets(){
+  $("presets").innerHTML=PRESETS.map(function(p,i){
+    return '<button class="preset" data-preset="'+i+'"><span class="method '+p.method+'">'+p.method+'</span><span>'+esc(p.label)+'</span></button>';
+  }).join("");
+}
+function loadPreset(i, scroll){
+  var p=PRESETS[i];
+  document.querySelectorAll(".preset").forEach(function(el,j){
+    el.classList.toggle("active", i===j); });
+  $("pg-method").value=p.method;
+  $("pg-path").value=p.path();
+  $("pg-body").value=p.body?JSON.stringify(p.body(),null,2):"";
+  syncBodyState();
+  if(scroll) $("playground").scrollIntoView({behavior:"smooth"});
+}
+$("presets").addEventListener("click",function(e){
+  var btn=e.target.closest("[data-preset]"); if(!btn) return;
+  loadPreset(+btn.dataset.preset,false);
+});
+function syncBodyState(){
+  var m=$("pg-method").value;
+  var hasBody=(m==="POST"||m==="PUT"||m==="PATCH");
+  $("pg-body").disabled=!hasBody;
+  $("pg-body").placeholder=hasBody?"{\n  \"title\": \"My new task\"\n}":m+" requests don't carry a body.";
+  $("pg-format").disabled=!hasBody;
+}
+$("pg-method").addEventListener("change",syncBodyState);
+$("pg-format").addEventListener("click",function(){
+  try{ $("pg-body").value=JSON.stringify(JSON.parse($("pg-body").value),null,2); toast("JSON formatted"); }
+  catch(e){ toast("Can't format — invalid JSON: "+e.message); }
+});
+function highlightJSON(obj){
+  var json=esc(JSON.stringify(obj,null,2));
+  return json.replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\btrue\b|\bfalse\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+    function(m){
+      var cls="n";
+      if(m.charAt(0)==='"') cls=/:$/.test(m)?"k":"s";
+      else if(m==="true"||m==="false"||m==="null") cls="b";
+      return '<span class="'+cls+'">'+m+'</span>';
+    });
+}
+$("pg-send").addEventListener("click",async function(){
+  var method=$("pg-method").value;
+  var path=$("pg-path").value.trim()||"/tasks";
+  var hasBody=(method==="POST"||method==="PUT"||method==="PATCH");
+  var btn=$("pg-send"); btn.disabled=true; btn.textContent="Sending…";
+  var res=await apiRequest(method, path, hasBody?$("pg-body").value:null);
+  btn.disabled=false; btn.textContent="Send →";
+  state.lastResponse=res.data;
+  var cls=res.status<300?"s2":res.status<500?"s4":"s5";
+  var bytes=new Blob([JSON.stringify(res.data)]).size;
+  $("resp-meta").innerHTML='<span class="pill '+cls+'">'+res.status+" "+esc(res.statusText)+'</span>'+
+    '<span class="pill">'+res.ms+' ms</span><span class="pill">'+bytes+' B</span>'+
+    '<span class="pill">'+esc(res.requestId)+'</span>';
+  $("resp-body").innerHTML=highlightJSON(res.data);
+  if(method!=="GET") refresh({silent:true});
+});
+$("pg-path").addEventListener("keydown",function(e){ if(e.key==="Enter") $("pg-send").click(); });
+function copyText(text,msg){
+  function done(){ toast(msg||"Copied to clipboard"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text;
+    ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy failed — select the text manually"); }
+    ta.remove();
+  }
+}
+$("resp-copy").addEventListener("click",function(){
+  if(state.lastResponse==null){ toast("Send a request first, then copy its response"); return; }
+  copyText(JSON.stringify(state.lastResponse,null,2),"Response JSON copied");
+});
+
+/* ---------------- docs ---------------- */
+var DOCS=[
+ {method:"GET",path:"/tasks",preset:0,
+  desc:"List tasks, newest filters applied server-side. Results are sorted by due date, then priority.",
+  params:["<code>status</code> — todo · in_progress · done","<code>priority</code> — low · medium · high",
+          "<code>tag</code> — exact tag match, e.g. <code>?tag=backend</code>",
+          "<code>search</code> — matches title, description, assignee and tags",
+          "<code>assignee</code> — partial name match"],
+  response:{count:2,tasks:[{id:"tsk_101",title:"Design the tasks table schema",status:"done",priority:"high",dueDate:"2026-12-12",tags:["backend","database"],assignee:"Sachin Sharma"}]}},
+ {method:"POST",path:"/tasks",preset:5,
+  desc:"Create a task. Only <code>title</code> is required; status defaults to <code>todo</code> and priority to <code>medium</code>. Returns <b>201 Created</b> with the stored task.",
+  params:["<code>title</code> (required, ≤120 chars)","<code>description</code>, <code>assignee</code> — strings",
+          "<code>status</code> / <code>priority</code> — enums, validated",
+          "<code>dueDate</code> — YYYY-MM-DD","<code>tags</code> — array of strings, de-duplicated"],
+  request:{title:"Ship the TaskFlow v1.1 release",priority:"high",dueDate:"2026-12-23",tags:["release","api"],assignee:"Sachin Sharma"},
+  response:{id:"tsk_112",title:"Ship the TaskFlow v1.1 release",status:"todo",priority:"high",createdAt:"2026-12-18T15:20:00.000Z"}},
+ {method:"GET",path:"/tasks/:id",preset:4,
+  desc:"Fetch a single task by id. Unknown ids return <b>404</b> with an error object — try <code>/tasks/tsk_999</code> in the playground.",
+  params:["<code>:id</code> — task id, e.g. <code>tsk_101</code>"],
+  response:{id:"tsk_101",title:"Design the tasks table schema",description:"Normalise tasks, tags and assignees in MySQL…",status:"done",priority:"high",dueDate:"2026-12-12",tags:["backend","database"],assignee:"Sachin Sharma",completedAt:"2026-12-17T10:00:00.000Z"}},
+ {method:"PUT",path:"/tasks/:id",preset:6,
+  desc:"Replace a task wholesale — the board's edit form uses this. <code>title</code> is required; omitted fields reset to defaults. Use PATCH for partial updates.",
+  params:["Full task object in the body (same schema as POST)"],
+  request:{title:"Design the tasks table schema (v2)",status:"in_progress",priority:"high",tags:["backend","database"],assignee:"Sachin Sharma"},
+  response:{id:"tsk_101",title:"Design the tasks table schema (v2)",status:"in_progress",updatedAt:"2026-12-18T15:25:00.000Z"}},
+ {method:"PATCH",path:"/tasks/:id",preset:7,
+  desc:"Update only the fields you send. Dragging a card between board columns fires exactly this request with the new status.",
+  params:["Any subset of the task fields"],
+  request:{status:"done"},
+  response:{id:"tsk_101",status:"done",completedAt:"2026-12-18T15:26:00.000Z"}},
+ {method:"POST",path:"/tasks/:id/complete",preset:8,
+  desc:"Convenience endpoint behind the ✓ button: marks the task done and stamps <code>completedAt</code>.",
+  params:["No body required"],
+  response:{id:"tsk_102",status:"done",completedAt:"2026-12-18T15:27:00.000Z"}},
+ {method:"DELETE",path:"/tasks/:id",preset:9,
+  desc:"Permanently delete a task. Returns a confirmation object; deleting the same id twice returns <b>404</b> the second time.",
+  params:["<code>:id</code> — task id to remove"],
+  response:{deleted:true,id:"tsk_111"}},
+ {method:"GET",path:"/stats",preset:10,
+  desc:"Aggregates for dashboards: totals, overdue count, completion rate, breakdowns by status and priority, and every tag in use. The stat cards at the top of this page render from this response.",
+  params:["No parameters"],
+  response:{total:11,completed:3,overdue:3,completionRate:27,byStatus:{todo:5,in_progress:3,done:3},tags:["api","backend","bug"]}},
+ {method:"GET",path:"/health",preset:11,
+  desc:"Liveness probe for uptime monitors and load balancers. Also reports the current task count.",
+  params:["No parameters"],
+  response:{status:"ok",service:"taskflow-api",version:"1.0.0",tasks:11,timestamp:"2026-12-18T15:20:00.000Z"}},
+ {method:"POST",path:"/demo/reset",preset:null,
+  desc:"Demo-only endpoint: wipes current data and restores the original sample tasks. The “Reset demo” button calls this.",
+  params:["No body required"],
+  response:{reset:true,tasks:11,message:"Demo data restored to the original sample tasks."}}
+];
+function curlFor(d){
+  var url="https://api.taskflow.dev/v1"+d.path.replace(":id","tsk_101");
+  var lines=["curl -X "+d.method+" "+url];
+  if(d.request){
+    lines[0]+=" \\";
+    lines.push('  -H "Content-Type: application/json" \\');
+    lines.push("  -d '"+JSON.stringify(d.request)+"'");
+  }
+  return lines.join("\n");
+}
+function renderDocs(){
+  $("docs-host").innerHTML=DOCS.map(function(d,i){
+    return '<article class="panel doc">'+
+      '<div class="doc-head"><span class="method '+d.method+'">'+d.method+'</span><code>'+esc(d.path)+'</code>'+
+      (d.preset!==null?'<button class="btn small" data-try="'+d.preset+'">Try it →</button>':"")+'</div>'+
+      '<p>'+d.desc+'</p>'+
+      '<h4>Parameters</h4><ul>'+d.params.map(function(p){return "<li>"+p+"</li>";}).join("")+'</ul>'+
+      (d.request?'<h4>Example request</h4><pre class="code">'+highlightJSON(d.request)+'</pre>':"")+
+      '<h4>Example response</h4><pre class="code">'+highlightJSON(d.response)+'</pre>'+
+      '<div class="copyrow"><button class="btn small" data-copy-curl="'+i+'">Copy cURL</button>'+
+      '<button class="btn small" data-copy-resp="'+i+'">Copy response JSON</button></div>'+
+    '</article>';
+  }).join("");
+}
+$("docs-host").addEventListener("click",function(e){
+  var tryBtn=e.target.closest("[data-try]");
+  if(tryBtn){ loadPreset(+tryBtn.dataset.try,true); return; }
+  var c=e.target.closest("[data-copy-curl]");
+  if(c){ copyText(curlFor(DOCS[+c.dataset.copyCurl]),"cURL command copied"); return; }
+  var r=e.target.closest("[data-copy-resp]");
+  if(r){ copyText(JSON.stringify(DOCS[+r.dataset.copyResp].response,null,2),"Example response copied"); }
+});
+
+/* ---------------- boot ---------------- */
+renderPresets();
+renderDocs();
+loadPreset(0,false);
+refresh();
+</script>
+</body>
+</html>
