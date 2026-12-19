@@ -2,7 +2,7 @@
 
 A RESTful backend API demo for creating, updating, and tracking tasks, with a Kanban board and live API playground.
 
-**Live demo:** https://muse.ai/s/taskflow-api-xmm6tykxgxgnhw/CPHRs_mc_xQQBVd3-Gj7n0DKiSgOQATlzobFdJn0tDI
+**Live demo:** https://sachinsharma-ai.github.io/taskflow-api/
 
 ## Features
 - Kanban/list task manager with search, filters, overdue highlighting and stats
@@ -18,5 +18,5 @@ Open `index.html` in any modern browser. No build step or dependencies.
 
 ## Author
 Sachin Sharma — B.Tech CSE, Jaipur National University (Class of 2028)
-Portfolio: https://muse.ai/s/sachin-sharma-portfolio-xkt6txzxcxgrxkxkxm/J7giHB-o4d7OAMGW0TwOIF90z3LX19EKsQuQ8opmVes
+Portfolio: https://sachinsharma-ai.github.io/
 GitHub: https://github.com/sachinsharma-ai
